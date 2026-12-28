@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Hứng sao né bom</title>
+<meta name="claude:search" content="Game arcade tiếng Việt: kéo giỏ để hứng sao và né bom, tốc độ tăng dần, có điểm, mạng và kỷ lục. Nền trời đêm màu chàm.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#232160;--ink:#fff6e0;--sun:#ffc93c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--sky);color:var(--ink);font-family:"Baloo 2",system-ui,sans-serif}
+#wrap{position:relative;height:100%;max-width:520px;margin:auto}
+canvas{width:100%;height:100%;display:block;touch-action:none;background:linear-gradient(#232160,#4b3a8f)}
+#hud{position:absolute;top:8px;left:14px;right:14px;display:flex;justify-content:space-between;font-size:20px;pointer-events:none}
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#menu[hidden]{display:none}
+h1{font-size:40px;font-weight:800;margin:0;color:var(--sun)}
+button{font:800 22px "Baloo 2",system-ui,sans-serif;background:var(--sun);color:#232160;border:0;border-radius:40px;padding:10px 40px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="c"></canvas>
+<div id="hud"><span id="s"></span><span id="l"></span></div>
+<div id="menu"><h1 id="t">Hứng sao né bom</h1><p id="d">Kéo ngón tay, rê chuột hoặc bấm phím ← → để hứng ⭐ và né 💣.</p><button id="b">Chơi</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),c=$('c'),g=c.getContext('2d');
+let W,H,x,items,score,lives,time,next,run=false,last,keys={},best=0;
+try{best=+localStorage.getItem('best')||0}catch(e){}
+function size(){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',()=>{size();if(!run)draw()});
+function move(e){x=e.clientX-c.getBoundingClientRect().left}
+c.addEventListener('pointermove',move);c.addEventListener('pointerdown',move);
+addEventListener('keydown',e=>keys[e.key]=true);
+addEventListener('keyup',e=>keys[e.key]=false);
+function hud(){$('s').textContent='Điểm '+score+' (kỷ lục '+best+')';$('l').textContent='❤️'.repeat(lives)}
+function start(){size();x=W/2;items=[];score=0;lives=3;time=0;next=0;run=true;$('menu').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)}
+function loop(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;time+=dt;next-=dt;
+  if(keys.ArrowLeft)x-=420*dt;if(keys.ArrowRight)x+=420*dt;
+  x=Math.max(35,Math.min(W-35,x));
+  if(next<=0){items.push({x:20+Math.random()*(W-40),y:-20,bomb:Math.random()<Math.min(.25+time/200,.5),v:170+time*4+Math.random()*60});next=Math.max(.3,.8-time/100)}
+  for(const i of items){
+    i.y+=i.v*dt;
+    if(i.y>H-75&&i.y<H-35&&Math.abs(i.x-x)<45){i.done=true;i.bomb?lives--:score++;hud()}
+    else if(i.y>H+20)i.done=true;
+  }
+  items=items.filter(i=>!i.done);
+  draw();
+  if(lives<=0)return end();
+  requestAnimationFrame(loop);
+}
+function draw(){
+  g.clearRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';
+  g.font='34px sans-serif';
+  for(const i of items||[])g.fillText(i.bomb?'💣':'⭐',i.x,i.y);
+  g.font='64px sans-serif';g.fillText('🧺',x||W/2,H-50);
+}
+function end(){
+  run=false;
+  if(score>best){best=score;try{localStorage.setItem('best',best)}catch(e){}}
+  hud();$('t').textContent='Hết mạng';$('d').textContent='Bạn hứng được '+score+' sao.';$('b').textContent='Chơi lại';$('menu').hidden=false;
+}
+$('b').onclick=start;size();draw();
+</script>
+</body>
+</html>
